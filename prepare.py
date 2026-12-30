@@ -1,5 +1,7 @@
 """Prepare a local LineageOS 18.1 review tree with Python 3.12 and curl."""
 import argparse
+from collections import Counter
+import zipfile
 import gzip
 import hashlib
 import json
@@ -61,6 +63,37 @@ def validate_kernel(path):
     print('Kernel 4.14.186+ config SHA256', hashlib.sha256(config).hexdigest())
 
 
+def filter_app_imports(vendor):
+    """Handle the pinned generator's APK fragment rules, never modify raw inputs."""
+    bp = vendor / 'Android.bp'
+    skipped = Counter()
+
+    def inspect(match):
+        block = match[0]
+        name = re.search(r'^\s*name: "([^"]+)"', block, re.M)[1]
+        path = re.search(r'^\s*apk: "([^"]+)"', block, re.M)[1]
+        if re.search(r'\.apk\.a[a-z]$', path):
+            skipped[name] += 1
+            return ''
+        require(path.endswith('.apk'), path)
+        with zipfile.ZipFile(vendor / path) as apk:
+            require('AndroidManifest.xml' in apk.namelist(), path)
+            require(apk.testzip() is None, path)
+        return block
+
+    # In this exact archive only top-level closing braces start in column zero.
+    cleaned = re.sub(r'^android_app_import \{.*?^\}\n', inspect,
+                     bp.read_text(), flags=re.M | re.S)
+    expected = {'Settings.apk': 3, 'SystemUI.apk': 3, 'OppoEngineerCamera.apk': 2}
+    require(skipped == expected, 'APK fragment inventory changed')
+    names = re.findall(r'^\s*name: "([^"]+)"', cleaned, re.M)
+    require(len(names) == len(set(names)) == 110, 'Unexpected Soong modules')
+    require(cleaned.count('android_app_import {') == 69, 'Unexpected APK count')
+    bp.write_text(cleaned)
+    print('Soong inventory: 110 unique names, 69 APK ZIP checks passed')
+    return skipped
+
+
 def prepare(cache, work):
     validate_kernel(cache / 'kernel')
     d = unpack(cache / 'device.tar.gz', work / 'd')
@@ -86,7 +119,22 @@ def prepare(cache, work):
     lines = mk.read_text().splitlines(True)
     retained = [line for line in lines if keep(line)]
     print('Duplicate vendor copy destinations removed', len(lines)-len(retained)-1)
-    mk.write_text(''.join(retained))
+    skipped = filter_app_imports(v)
+    packages = Counter()
+    output = []
+    recovery = 0
+    for line in retained:
+        name = line.strip().rstrip(chr(92)).strip()
+        if name in skipped:
+            packages[name] += 1
+        elif ':$(TARGET_COPY_OUT_SYSTEM)/recovery/ramdisk/' in line:
+            recovery += 1
+        else:
+            output.append(line)
+    require(packages == skipped, 'Make and Soong fragment counts disagree')
+    require(recovery == 134, 'Recovery copy inventory changed')
+    mk.write_text(''.join(output))
+    print('Omitted 8 APK fragment rules and 134 misplaced recovery copies')
     print('Vendor files present', len(refs)-len(missing), 'omitted', missing)
     out = work / 'generated'
     (out / 'dtb').mkdir(parents=True)

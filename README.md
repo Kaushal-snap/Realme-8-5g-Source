@@ -39,7 +39,7 @@ SHA-256 identifies the downloaded bytes. It cannot establish OEM authenticity.
 
 1. Obtain a matching full India Android 11 package. Compare unpacked boot header, DTB, DTBO, fstab, AVB descriptors and lpdump output. Define super groups only after accounting for ODM and OEM partitions.
 2. Resolve the missing iwpriv utility if required. Verify Vulkan feature levels and radio modules against the same firmware. Preserve signature enforcement, SELinux enforcing, thermal and charging controls. No modem changes.
-3. Review HAL module declarations, VINTF and SELinux policy. Validate with a complete LineageOS 18.1 source sync. Intended target is lineage_RMX3241-userdebug. Run m nothing before attempting m bacon. The host check covers Make copy sources and XML syntax only.
+3. Review HAL module declarations, VINTF and SELinux policy. Validate with a complete LineageOS 18.1 source sync. Intended target is lineage_RMX3241-userdebug. Run m nothing before attempting m bacon. The host check does not run Soong or compile platform code.
 4. Verify the 449/449 radio CRC requirement separately from hardware tests. Require owner approval and a tested recovery path before phone testing.
 
 Report failures with the source revision, command and first error. Keep changes scoped to one subsystem per commit and preserve upstream attribution.
@@ -49,7 +49,7 @@ Report failures with the source revision, command and first error. Keep changes 
 | Check | Result |
 | --- | --- |
 | Local host preparation | PASS, five input hashes and 18 XML files |
-| Local Make source inventory | PASS, 3,605 copy rules and zero missing sources |
+| Local Make source inventory | PASS, 3,471 copy rules and zero missing sources |
 | Full India firmware and partition layout | Pending verification |
 | Android build, module compatibility and phone testing | Untested |
 
@@ -71,3 +71,18 @@ builds a temporary v2 container using a dummy ramdisk and compares the
 unpacked kernel, DTB and ramdisk byte for byte. The container is discarded.
 This test cannot confirm stock offsets, real ramdisk size, AVB signatures,
 ROM compilation or bootability. No flashable image is produced.
+
+## Vendor input review
+
+The pinned upstream package list treated eight archive fragments as APKs,
+creating duplicate Settings, SystemUI and OppoEngineerCamera imports.
+Preparation drops those imports and matching package entries. LineageOS
+supplies Settings and SystemUI. The OEM engineering camera is excluded.
+The check validates ZIP integrity and manifest presence for 69 remaining
+APKs and checks 110 names within the generated vendor namespace. Cross-tree
+module collisions and runtime compatibility still need a platform build.
+
+The inventory decreased from 3,605 to 3,471 copy rules because 134 recovery
+ramdisk files targeted a directory inside the Android system image.
+Preparation excludes those copies while retaining the raw archive.
+For an existing checkout, use a fresh workspace to regenerate both trees.

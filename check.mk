@@ -12,7 +12,7 @@ check:
 	@test "$(PRODUCT_NAME)" = lineage_RMX3241
 	@test "$(TARGET_BOARD_PLATFORM)" = mt6833
 	@test "$(BOARD_AVB_ENABLE)" = true
-	@test "$(words $(sources))" -gt 3500
+	@test "$(words $(sources))" -eq 3471
 	@echo "Copy rules $(words $(sources)), missing $(words $(absent))"
 	$(if $(absent),$(error Missing $(wordlist 1,5,$(absent))))
 
