@@ -20,7 +20,7 @@ jobs:
           echo '497c473b59eeceac347fa188fd8dbb56e23d44ecc0cde24bf3e6c27e23688aea  native.tar.gz' | sha256sum -c -
           mkdir -p frameworks/native
           tar -xzf native.tar.gz -C frameworks/native --strip-components=1 --wildcards '*/data/etc/*'
-      - name: Prepare device inputs and check copy rules
+      - name: Check device inputs, copy rules and boot header
         run: |
           python3 device/realme/RMX3241/prepare.py --install
-          make -f device/realme/RMX3241/check.mk
+          make -f device/realme/RMX3241/check.mk boot-test

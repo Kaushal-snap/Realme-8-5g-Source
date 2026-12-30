@@ -18,7 +18,7 @@ curl -fLSs https://codeload.github.com/LineageOS/android_frameworks_native/tar.g
 echo '497c473b59eeceac347fa188fd8dbb56e23d44ecc0cde24bf3e6c27e23688aea  native.tar.gz' | sha256sum -c -
 tar -xzf native.tar.gz -C frameworks/native --strip-components=1 --wildcards '*/data/etc/*'
 python3 device/realme/RMX3241/prepare.py --install
-make -f device/realme/RMX3241/check.mk
+make -f device/realme/RMX3241/check.mk boot-test
 ```
 
 Without --install, preparation checks the archives in temporary storage.
@@ -56,3 +56,18 @@ Report failures with the source revision, command and first error. Keep changes 
 The GitHub Actions host check runs on main pushes and manual dispatch.
 For review, keep one functional change per commit. Submit source files only.
 Exclude generated directories, firmware images, backups, credentials, logs and device identifiers.
+
+## Android 11 partition evidence
+
+The January 2022 vendor fstab mounts ext4 metadata during first-stage init.
+F2FS userdata uses file-based encryption with keys under /metadata/vold.
+The device and vendor fstab files match byte for byte. They name system,
+vendor and product as logical mounts. The [TeamWin recovery configuration](https://github.com/TeamWin/android_device_realme_RMX3241/blob/2865b4f0c0dfb8918c67e05f0095148bcd5269e8/BoardConfig.mk)
+also lists ODM. Mount entries alone cannot establish the exact super layout.
+Keep group sizes and membership pending a matching India firmware lpdump.
+
+The boot-test target downloads two SHA-256 pinned LineageOS 18.1 tools,
+builds a temporary v2 container using a dummy ramdisk and compares the
+unpacked kernel, DTB and ramdisk byte for byte. The container is discarded.
+This test cannot confirm stock offsets, real ramdisk size, AVB signatures,
+ROM compilation or bootability. No flashable image is produced.

@@ -15,3 +15,12 @@ check:
 	@test "$(words $(sources))" -gt 3500
 	@echo "Copy rules $(words $(sources)), missing $(words $(absent))"
 	$(if $(absent),$(error Missing $(wordlist 1,5,$(absent))))
+
+.PHONY: check boot-test
+boot-test: check
+	@test "$(BOARD_USES_METADATA_PARTITION)" = true
+	@python3 $(LOCAL_DIR)/boot_test.py $(TARGET_RECOVERY_FSTAB) \
+	    $(BOARD_BOOTIMAGE_PARTITION_SIZE) $(BOARD_BOOTIMG_HEADER_VERSION) \
+	    --kernel $(TARGET_PREBUILT_KERNEL) --dtb $(BOARD_PREBUILT_DTBIMAGE_DIR)/mt6833.dtb \
+	    --base $(BOARD_KERNEL_BASE) --pagesize $(BOARD_KERNEL_PAGESIZE) \
+	    --cmdline "$(BOARD_KERNEL_CMDLINE)" $(BOARD_MKBOOTIMG_ARGS)
