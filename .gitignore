@@ -24,3 +24,8 @@ __pycache__/
 /vendor/
 /backup/
 /prebuilt/
+*.apks
+*.xapk
+*.ofp
+*.ozip
+/private/
