@@ -11,6 +11,7 @@ absent := $(filter-out $(wildcard $(required)),$(required))
 check:
 	@test -z "$(filter %/md1img.img %/md1img.bin %/md1img,$(sources))"
 	@python3 -m py_compile $(LOCAL_DIR)/oem_inputs.py
+	@python3 $(LOCAL_DIR)/test_odialer.py
 	@test "$(PRODUCT_NAME)" = lineage_RMX3241
 	@test "$(TARGET_BOARD_PLATFORM)" = mt6833
 	@test "$(BOARD_AVB_ENABLE)" = true

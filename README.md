@@ -148,3 +148,44 @@ local SHA-256. It never installs anything. A build date or NR15 string does
 not establish the Realme UI release or prove 5G operation. Keep the stock
 modem. Check exact firmware provenance, vendor RIL and IMS compatibility,
 carrier registration, calls and data before considering a modem change.
+
+### Selecting ODialer at ROM build time
+
+The optional product include uses PLATFORM_SDK_VERSION. Keep the original
+shipping API at 30. Each ROM port needs its own device, kernel, VINTF and
+SELinux validation before the selector can be used in a real build.
+Only the Android 11 device configuration is under development here.
+
+For a local Android 13 build, for example, first check the exact split set:
+
+```sh
+python3 oem_inputs.py dialer /path/to/one/split-set --api 33
+```
+
+Define your signed app and any reviewed libraries or services as Android
+build modules in the local ROM checkout. Register their namespace if needed.
+Use the real module names in
+`vendor/realme/RMX3241/odialer/api-33/modules.mk`. Example names below
+are placeholders. The minimum SDK must come from the base APK manifest.
+
+```makefile
+RMX_ODIALER_MODULE := LocalODialer
+RMX_ODIALER_MIN_SDK := 31
+RMX_ODIALER_DEPS := LocalReviewedLibrary
+```
+
+Leave RMX_ODIALER_DEPS empty when the platform supplies everything needed.
+Do not list shared library identifiers unless they are also valid build
+module names. No profile is selected by default. A missing profile leaves
+the platform Dialer in place. A selected profile with an incompatible
+minimum SDK stops Make. The selector does not grant privileges, replace
+the default phone role, or obtain proprietary files.
+
+ODialer 13.3.4 lists org.apache.http.legacy, com.oplus.statistics,
+androidx.window.extensions and androidx.window.sidecar as optional.
+Android R base_system.mk already requests org.apache.http.legacy.
+OEM telephony classes and services may still be needed at runtime.
+Do not transplant a newer framework or radio stack into the vendor image.
+
+Run `python3 test_odialer.py` to exercise API 30–37 selection with synthetic
+module names. This does not compile those platforms or test ODialer calls.

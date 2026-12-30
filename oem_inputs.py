@@ -71,6 +71,11 @@ def inspect_app(kind, paths, api):
             base = apk
     require('base' in parts and len(identities) == 1, 'Missing base or mixed identity')
     sdk = int(base.get_min_sdk_version() or 1)
+    for tag in ('uses-library', 'uses-native-library'):
+        for node in base.get_android_manifest_xml().iter(tag):
+            ns = '{http://schemas.android.com/apk/res/android}'
+            state = 'optional' if node.get(ns + 'required') == 'false' else 'required'
+            print(tag, state, node.get(ns + 'name'))
     print(base.package, base.get_androidversion_name(), 'minSdk', sdk, 'APKs', len(parts))
     require(sdk <= api, f'Package requires API {sdk}, target API {api}')
     if kind == 'dialer':
@@ -86,17 +91,19 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('kind', choices=['dialer', 'camera', 'modem'])
     parser.add_argument('source', type=Path)
-    parser.add_argument('--install', action='store_true', help='Install app over ADB on Android 11')
+    parser.add_argument('--api', type=int, choices=range(30, 38), default=30,
+                        help='Target platform SDK for static checks (default 30)')
+    parser.add_argument('--install', action='store_true', help='Install app over ADB on the selected API')
     args = parser.parse_args()
     if args.kind == 'modem':
         require(not args.install, 'Modem inspection is read-only')
         return inspect_modem(args.source)
     with tempfile.TemporaryDirectory() as tmp:
-        paths = inspect_app(args.kind, stage(args.source, Path(tmp)), 30)
+        paths = inspect_app(args.kind, stage(args.source, Path(tmp)), args.api)
         if args.install:
             sdk = subprocess.check_output(['adb', 'shell', 'getprop', 'ro.build.version.sdk'],
                                           text=True).strip()
-            require(sdk == '30', 'Expected one authorized Android 11 device')
+            require(sdk == str(args.api), 'Connected device API differs from selected target')
             cmd = 'install' if len(paths) == 1 else 'install-multiple'
             subprocess.run(['adb', cmd, *paths], check=True)
 
