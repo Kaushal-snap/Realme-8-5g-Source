@@ -38,3 +38,4 @@ BOARD_AVB_ENABLE := true
 TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/generated/rootdir/etc/fstab.mt6833
 include $(DEVICE_PATH)/generated/vintf.mk
 include vendor/alps/RMX3241/BoardConfigVendor.mk
+DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/camera-provider.xml

@@ -127,10 +127,41 @@ def filter_app_imports(vendor, platform):
     return skipped
 
 
+def prepare_camera(vendor):
+    """Validate the pinned HAL inputs before declaring the camera provider."""
+    root = vendor / 'proprietary'
+    server = (root / 'vendor/bin/hw/camerahalserver').read_bytes()
+    for marker in (b'camera8provider4V2_615ICameraProvider', b'internal/0\x00'):
+        require(marker in server, 'Unexpected camera provider binary')
+    impl = root / 'vendor/lib64/hw/android.hardware.camera.provider@2.6-impl-mediatek.so'
+    require(impl.read_bytes()[:5] == b'\x7fELF\x02', 'Missing 64-bit camera provider')
+    service = (root / 'vendor/etc/init/camerahalserver.rc').read_text()
+    require('service camerahalserver /vendor/bin/hw/camerahalserver' in service,
+            'Camera service declaration missing')
+    manifest = ElementTree.parse(HERE / 'camera-provider.xml')
+    require(manifest.findtext('hal/name') == 'android.hardware.camera.provider'
+            and manifest.findtext('hal/fqname') == '@2.6::ICameraProvider/internal/0',
+            'Unexpected camera VINTF entry')
+    sdk = 'com.oppo.camera.unit.sdk'
+    jar = root / f'system_ext/framework/{sdk}.jar'
+    with zipfile.ZipFile(jar) as archive:
+        require('classes.dex' in archive.namelist() and archive.testzip() is None, sdk)
+    xml = root / f'system_ext/etc/permissions/{sdk}.xml'
+    # The stock declaration starts with an invalid "<? xml" processing instruction.
+    data = xml.read_text().replace('<? xml ', '<?xml ', 1)
+    library = ElementTree.fromstring(data).find('library')
+    require(library is not None and library.get('name') == sdk and
+            library.get('file') == f'/system/system_ext/framework/{sdk}.jar', sdk)
+    xml.write_text(data)
+    ElementTree.parse(xml)
+    print('Camera inputs verified: provider 2.6 internal/0, init and SDK XML/JAR')
+
+
 def prepare(cache, work):
     validate_kernel(cache / 'kernel')
     d = unpack(cache / 'device.tar.gz', work / 'd')
     v = unpack(cache / 'vendor.tar.gz', work / 'v')
+    prepare_camera(v)
     props = (v / 'proprietary/recovery/ramdisk/vendor/build.prop').read_text().splitlines()
     for prop in ('ro.vendor.build.version.release=11', 'ro.board.platform=mt6833',
                  'ro.vendor.build.security_patch=2022-01-05'):

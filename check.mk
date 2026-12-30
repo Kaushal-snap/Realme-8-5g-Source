@@ -9,10 +9,12 @@ sources := $(foreach item,$(PRODUCT_COPY_FILES),$(firstword $(subst :, ,$(item))
 required := $(sources) $(TARGET_PREBUILT_KERNEL) $(BOARD_PREBUILT_DTBIMAGE_DIR)/mt6833.dtb $(DEVICE_MANIFEST_FILE) $(DEVICE_MATRIX_FILE) $(DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE)
 absent := $(filter-out $(wildcard $(required)),$(required))
 check:
+	@test -z "$(filter %/md1img.img %/md1img.bin %/md1img,$(sources))"
+	@python3 -m py_compile $(LOCAL_DIR)/oem_inputs.py
 	@test "$(PRODUCT_NAME)" = lineage_RMX3241
 	@test "$(TARGET_BOARD_PLATFORM)" = mt6833
 	@test "$(BOARD_AVB_ENABLE)" = true
-	@test "$(words $(sources))" -eq 3471
+	@test "$(words $(sources))" -eq 3472
 	@echo "Copy rules $(words $(sources)), missing $(words $(absent))"
 	$(if $(absent),$(error Missing $(wordlist 1,5,$(absent))))
 

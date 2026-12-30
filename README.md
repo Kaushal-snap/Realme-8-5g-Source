@@ -49,7 +49,7 @@ Report failures with the source revision, command and first error. Keep changes 
 | Check | Result |
 | --- | --- |
 | Local host preparation | PASS, eight input hashes and 18 XML files |
-| Local Make source inventory | PASS, 3,471 copy rules and zero missing sources |
+| Local Make source inventory | PASS, 3,472 copy rules and zero missing sources |
 | Full India firmware and partition layout | Pending verification |
 | Android build, module compatibility and phone testing | Untested |
 
@@ -84,7 +84,7 @@ module collisions and runtime compatibility still need a platform build.
 
 The inventory decreased from 3,605 to 3,471 copy rules because 134 recovery
 ramdisk files targeted a directory inside the Android system image.
-Preparation excludes those copies while retaining the raw archive.
+Preparation excludes those copies. The front camera rule brings the count to 3,472.
 For an existing checkout, use a fresh workspace to regenerate both trees.
 
 ### Platform package selection
@@ -100,3 +100,51 @@ the final Soong provider or establish NFC hardware support.
 Use a fresh tree when updating from an earlier preparation. Existing generated
 files are never replaced automatically. Only the APK inputs and product
 definitions listed in sources.json are checked for this overlap.
+
+## Camera, ODialer and modem inputs
+
+### RMX3241 camera
+
+The Android 11 vendor service references ICameraProvider 2.6 and internal/0.
+The device manifest now declares that instance. Preparation checks the
+64-bit HAL, service and init file and corrects the malformed XML declaration
+for the com.oppo.camera.unit.sdk library. The product advertises a front camera.
+These are static checks. Validate service registration, SELinux, camera IDs,
+photo capture, recording, switching and flash on hardware. The OEM camera
+APK is not included. App compatibility may require other OEM framework APIs.
+
+### Optional local app testing
+
+Keep all APKs, split directories and firmware outside the repository. Use
+Python 3.12 in a virtual environment. The app checker uses Androguard 4.1.4.
+Use original trusted packages for this device. A matching signer certificate
+across splits does not prove that an APK signature is valid.
+
+```sh
+python3 -m pip install androguard==4.1.4
+python3 oem_inputs.py dialer /path/to/dialer-split-directory
+python3 oem_inputs.py camera /path/to/stock-camera.apk
+```
+
+These commands inspect files offline. A single APK, a directory of matching
+APKs or a ZIP containing one matching split set is accepted. Select splits
+for this device before use. To request a normal Android installation, append
+--install to an app command with one authorized API 30 test phone attached.
+Android verifies packages at installation. The tool does not replace system
+apps, assign roles, grant privileged permissions or change firmware. Keep the
+Lineage dialer available while testing incoming and outgoing calls.
+ODialer 13.3.4 requires API 31. An Android 11 build needs a compatible app
+and working framework dependencies. A lower manifest minimum alone does not
+provide those dependencies. OEM recording services are not included.
+
+### Modem compatibility
+
+```sh
+python3 oem_inputs.py modem /path/to/md1img.img
+```
+
+The modem command reads the MT6833 header and reports build markers and a
+local SHA-256. It never installs anything. A build date or NR15 string does
+not establish the Realme UI release or prove 5G operation. Keep the stock
+modem. Check exact firmware provenance, vendor RIL and IMS compatibility,
+carrier registration, calls and data before considering a modem change.
