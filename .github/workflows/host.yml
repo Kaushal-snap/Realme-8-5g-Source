@@ -1,0 +1,26 @@
+name: RMX3241 host checks
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inputs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: device/realme/RMX3241
+          persist-credentials: false
+      - name: Verify Android 11 framework permissions
+        run: |
+          curl -fsSL --retry 2 https://codeload.github.com/LineageOS/android_frameworks_native/tar.gz/af2023f0bd5690feac6cfc8bcc08179a8021ce60 -o native.tar.gz
+          echo '497c473b59eeceac347fa188fd8dbb56e23d44ecc0cde24bf3e6c27e23688aea  native.tar.gz' | sha256sum -c -
+          mkdir -p frameworks/native
+          tar -xzf native.tar.gz -C frameworks/native --strip-components=1 --wildcards '*/data/etc/*'
+      - name: Prepare device inputs and check copy rules
+        run: |
+          python3 device/realme/RMX3241/prepare.py --install
+          make -f device/realme/RMX3241/check.mk
