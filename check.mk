@@ -1,0 +1,17 @@
+# Host-only structural test, run from the Android workspace root.
+LOCAL_DIR := device/realme/RMX3241
+TARGET_COPY_OUT_VENDOR := vendor
+inherit-product = $(if $(filter device/% vendor/alps/%,$(1)),$(eval include $(1)))
+include $(LOCAL_DIR)/AndroidProducts.mk
+include $(PRODUCT_MAKEFILES)
+include $(LOCAL_DIR)/BoardConfig.mk
+sources := $(foreach item,$(PRODUCT_COPY_FILES),$(firstword $(subst :, ,$(item))))
+required := $(sources) $(TARGET_PREBUILT_KERNEL) $(BOARD_PREBUILT_DTBIMAGE_DIR)/mt6833.dtb $(DEVICE_MANIFEST_FILE) $(DEVICE_MATRIX_FILE) $(DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE)
+absent := $(filter-out $(wildcard $(required)),$(required))
+check:
+	@test "$(PRODUCT_NAME)" = lineage_RMX3241
+	@test "$(TARGET_BOARD_PLATFORM)" = mt6833
+	@test "$(BOARD_AVB_ENABLE)" = true
+	@test "$(words $(sources))" -gt 3500
+	@echo "Copy rules $(words $(sources)), missing $(words $(absent))"
+	$(if $(absent),$(error Missing $(wordlist 1,5,$(absent))))
