@@ -33,7 +33,7 @@ SHA-256 identifies the downloaded bytes. It cannot establish OEM authenticity.
 - [Device configuration](https://github.com/autoandroida/device_alps_RMX3241/tree/54ee5ed8b9b4bb92f18094a3fba7e8b826b902f1) and [vendor files](https://github.com/autoandroida/vendor_alps_RMX3241/tree/99ea8bd2ba356c73ac4cc720f81a3e80f88fd7a4) have matching January 2022 build labels. Android 11 vendor properties indicate MT6833 and patch 2022-01-05. India OTA revision remains unknown.
 - [TeamWin](https://github.com/TeamWin/android_device_realme_RMX3241/tree/2865b4f0c0dfb8918c67e05f0095148bcd5269e8) supplies the reference kernel, DTB and provisional geometry. Its recovery configuration is not imported. The gzip kernel contains Linux 4.14.186+, CONFIG_MACH_MT6833=y, CONFIG_MODVERSIONS=y and CONFIG_MODULE_SIG_FORCE=y.
 - [OEM kernel](https://github.com/realme-kernel-opensource/realme_8-5G_Narzo30-5G_8S-5G-AndroidR-kernel-source/tree/82cb353ec6c4106d24b226d779278497f2b02989) provides oppo6833_defconfig for comparison. [OEM vendor source](https://github.com/realme-kernel-opensource/realme_8-5G_Narzo30-5G_8S-5G-AndroidR-vendor-source/tree/ae96d15c3199ad6be26f7fbd7181ab79215550f6) is a module source reference. The current check uses a prebuilt kernel.
-- sources.json pins the five preparation inputs. Original upstream licenses apply. Do not change a hash until the corresponding upstream revision and contents are reviewed.
+- sources.json pins the eight preparation inputs. Original upstream licenses apply. Do not change a hash until the corresponding upstream revision and contents are reviewed.
 
 ## Before a ROM build
 
@@ -48,7 +48,7 @@ Report failures with the source revision, command and first error. Keep changes 
 
 | Check | Result |
 | --- | --- |
-| Local host preparation | PASS, five input hashes and 18 XML files |
+| Local host preparation | PASS, eight input hashes and 18 XML files |
 | Local Make source inventory | PASS, 3,471 copy rules and zero missing sources |
 | Full India firmware and partition layout | Pending verification |
 | Android build, module compatibility and phone testing | Untested |
@@ -78,11 +78,25 @@ The pinned upstream package list treated eight archive fragments as APKs,
 creating duplicate Settings, SystemUI and OppoEngineerCamera imports.
 Preparation drops those imports and matching package entries. LineageOS
 supplies Settings and SystemUI. The OEM engineering camera is excluded.
-The check validates ZIP integrity and manifest presence for 69 remaining
-APKs and checks 110 names within the generated vendor namespace. Cross-tree
+The check validates ZIP integrity and manifest presence for 49 remaining
+APKs and checks 90 names within the generated vendor namespace. Cross-tree
 module collisions and runtime compatibility still need a platform build.
 
 The inventory decreased from 3,605 to 3,471 copy rules because 134 recovery
 ramdisk files targeted a directory inside the Android system image.
 Preparation excludes those copies while retaining the raw archive.
 For an existing checkout, use a fresh workspace to regenerate both trees.
+
+### Platform package selection
+
+The preparation step omits 20 stock system_ext APK imports while retaining
+their Make package requests. Eighteen names appear in PRODUCT_PACKAGES in the
+pinned Android R base, media and handheld product files. Two more, Stk and
+NfcNci, have Android app definitions in their respective platform projects.
+The explicit list in prepare.py must match the overlap before installation.
+This is a static comparison. It does not evaluate Make conditions, confirm
+the final Soong provider or establish NFC hardware support.
+
+Use a fresh tree when updating from an earlier preparation. Existing generated
+files are never replaced automatically. Only the APK inputs and product
+definitions listed in sources.json are checked for this overlap.

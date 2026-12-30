@@ -63,10 +63,29 @@ def validate_kernel(path):
     print('Kernel 4.14.186+ config SHA256', hashlib.sha256(config).hexdigest())
 
 
-def filter_app_imports(vendor):
+def platform_apps(cache, work):
+    """Read the pinned Android R product lists, without running upstream Make."""
+    build = unpack(cache / 'lineage-build.tar.gz', work / 'build')
+    products = build / 'target/product'
+    apps = set()
+    for name in ('base_system', 'media_system', 'handheld_system',
+                 'handheld_system_ext', 'handheld_product'):
+        raw = (products / (name + '.mk')).read_text()
+        for line in raw.replace(chr(92) + '\n', ' ').splitlines():
+            match = re.match(r'^PRODUCT_PACKAGES\s*[:+]?=\s*(.*)', line.partition('#')[0])
+            if match:
+                apps.update(match[1].split())
+    for bp, name in [('Nfc.bp', 'NfcNci'), ('Stk.bp', 'Stk')]:
+        require('name: "' + name + '",' in (cache / bp).read_text(), bp)
+        apps.add(name)
+    return apps
+
+
+def filter_app_imports(vendor, platform):
     """Handle the pinned generator's APK fragment rules, never modify raw inputs."""
     bp = vendor / 'Android.bp'
     skipped = Counter()
+    delegated = Counter()
 
     def inspect(match):
         block = match[0]
@@ -76,6 +95,10 @@ def filter_app_imports(vendor):
             skipped[name] += 1
             return ''
         require(path.endswith('.apk'), path)
+        if name in platform:
+            require(path.startswith('proprietary/system_ext/'), path)
+            delegated[name] += 1
+            return ''
         with zipfile.ZipFile(vendor / path) as apk:
             require('AndroidManifest.xml' in apk.namelist(), path)
             require(apk.testzip() is None, path)
@@ -86,11 +109,21 @@ def filter_app_imports(vendor):
                      bp.read_text(), flags=re.M | re.S)
     expected = {'Settings.apk': 3, 'SystemUI.apk': 3, 'OppoEngineerCamera.apk': 2}
     require(skipped == expected, 'APK fragment inventory changed')
+    expected_apps = set("""
+        BlockedNumberProvider BuiltInPrintService CertInstaller ContactsProvider
+        DownloadProvider HTMLViewer KeyChain MmsService NfcNci PrintSpooler
+        SecureElement SettingsIntelligence SettingsProvider Stk StorageManager
+        TeleService Telecom TelephonyProvider VpnDialogs WallpaperCropper
+    """.split())
+    require(delegated == Counter(expected_apps), f'Changed platform overlap: {delegated}')
+    # Keep PRODUCT_PACKAGES requests so Make selects the platform implementations.
+    packages = (vendor / 'RMX3241-vendor.mk').read_text().split('PRODUCT_PACKAGES +=', 1)[1]
+    require(expected_apps <= set(packages.split()), 'Missing platform package requests')
     names = re.findall(r'^\s*name: "([^"]+)"', cleaned, re.M)
-    require(len(names) == len(set(names)) == 110, 'Unexpected Soong modules')
-    require(cleaned.count('android_app_import {') == 69, 'Unexpected APK count')
+    require(len(names) == len(set(names)) == 90, 'Unexpected Soong modules')
+    require(cleaned.count('android_app_import {') == 49, 'Unexpected APK count')
     bp.write_text(cleaned)
-    print('Soong inventory: 110 unique names, 69 APK ZIP checks passed')
+    print('Soong inventory: 90 unique names, 49 APK ZIP checks passed, 20 platform apps')
     return skipped
 
 
@@ -119,7 +152,7 @@ def prepare(cache, work):
     lines = mk.read_text().splitlines(True)
     retained = [line for line in lines if keep(line)]
     print('Duplicate vendor copy destinations removed', len(lines)-len(retained)-1)
-    skipped = filter_app_imports(v)
+    skipped = filter_app_imports(v, platform_apps(cache, work))
     packages = Counter()
     output = []
     recovery = 0

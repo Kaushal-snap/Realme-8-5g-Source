@@ -1,4 +1,7 @@
 {
+  "lineage-build.tar.gz": ["https://codeload.github.com/LineageOS/android_build/tar.gz/4fdba55d8946e7ede6d54422770b9bce45590924", "e0b23036736b8f9ba5f2b0fb91b587e56d2e086699212755854d218dd140a77b"],
+  "Nfc.bp": ["https://raw.githubusercontent.com/LineageOS/android_packages_apps_Nfc/7a88b68f594da51d53ee317a455ef2f095cf3042/Android.bp", "cf0543ed5857b332507b30f5aee7198e88f2a45c97649a4f5e55f9c524647684"],
+  "Stk.bp": ["https://raw.githubusercontent.com/LineageOS/android_packages_apps_Stk/642461c6ccb16a568bdaeb46651160697983b3ee/Android.bp", "20963c53ad07572bdf12e5a3c16093a9c62d2299887a1d62ee77d762af9aa78f"],
   "device.tar.gz": ["https://codeload.github.com/autoandroida/device_alps_RMX3241/tar.gz/54ee5ed8b9b4bb92f18094a3fba7e8b826b902f1", "3e182852e44b92fedda8a847b10a86ac4a2d2d20e1e53d67c097360285bb926b"],
   "vendor.tar.gz": ["https://codeload.github.com/autoandroida/vendor_alps_RMX3241/tar.gz/99ea8bd2ba356c73ac4cc720f81a3e80f88fd7a4", "97a967d3595327a768bfaf05073e6181b35dc075e90520dfd2b3df00dee90284"],
   "kernel": ["https://raw.githubusercontent.com/TeamWin/android_device_realme_RMX3241/2865b4f0c0dfb8918c67e05f0095148bcd5269e8/prebuilt/kernel", "795f5be04aa5b5b17ef498cea880231f1c80ccd8b5d04a746dd90f028d6cd291"],
