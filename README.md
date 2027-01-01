@@ -189,3 +189,28 @@ Do not transplant a newer framework or radio stack into the vendor image.
 
 Run `python3 test_odialer.py` to exercise API 30–37 selection with synthetic
 module names. This does not compile those platforms or test ODialer calls.
+
+## Testing the newer KL-Kernel on the Android 11 host tools
+
+The ROM still uses the Android 11 reference 4.14.186+ pair. The optional
+test takes the [F.11 KL-Kernel release image](https://github.com/Kaushal-snap/KL-Kernel-Realme-8-5G/releases/tag/v1.0-img-rc1)
+as a read-only input. Keep it outside the checkout. Run from the prepared
+Android workspace root.
+
+```sh
+make -f device/realme/RMX3241/check.mk boot-test
+make -f device/realme/RMX3241/check.mk kl419-test KL_BOOT=/absolute/path/to/kl.img
+```
+
+The second test pins the public image SHA-256, compares Android R load
+addresses and checks 23 built-in kernel options. The 4.19.236 image contains
+a single-entry Android DT table. The 4.14 reference uses a raw flattened
+device tree. Each test preserves its original format. Both use a disposable
+dummy ramdisk, compare unpacked bytes, and discard the temporary image.
+
+Do not flash the F.11 image on RUI 2. The F.11 ramdisk is excluded from
+the test. The Android 11 vendor archive contains no kernel modules even
+though the diagnostic connectivity init script references them. Before
+enabling 4.19 for an actual ROM, verify matched DTBO and board revisions,
+the signed modules and all 449 radio CRCs, vendor interfaces, SELinux,
+encryption and phone behavior. A packaging pass alone confirms none of these.

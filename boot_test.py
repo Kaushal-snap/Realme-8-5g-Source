@@ -1,9 +1,12 @@
 """Check Android R metadata mounts and boot v2 serialization without a device."""
 import hashlib
+import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
+
+from kernel_probe import check_pair, kl_pair
 
 REV = 'ed76fccb92950d0d1fba31cc5777944a5a636c23'
 BASE = f'https://raw.githubusercontent.com/LineageOS/android_system_tools_mkbootimg/{REV}'
@@ -36,6 +39,10 @@ def check_fstab(path):
 
 
 def roundtrip(tmp, limit, version, args):
+    candidate = os.environ.get("RMX3241_KL_TEST_IMAGE")
+    if candidate:
+        kl_pair(candidate, tmp, args)
+    check_pair(args[args.index("--kernel") + 1], args[args.index("--dtb") + 1], bool(candidate))
     for name, expected in TOOLS.items():
         dest = tmp / name
         subprocess.run(['curl', '--proto', '=https', '-fsSL', '--retry', '2',

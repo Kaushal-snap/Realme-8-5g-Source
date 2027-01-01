@@ -27,3 +27,8 @@ boot-test: check
 	    --kernel $(TARGET_PREBUILT_KERNEL) --dtb $(BOARD_PREBUILT_DTBIMAGE_DIR)/mt6833.dtb \
 	    --base $(BOARD_KERNEL_BASE) --pagesize $(BOARD_KERNEL_PAGESIZE) \
 	    --cmdline "$(BOARD_KERNEL_CMDLINE)" $(BOARD_MKBOOTIMG_ARGS)
+
+.PHONY: kl419-test
+kl419-test:
+	@test -n "$(KL_BOOT)" || { echo 'Set KL_BOOT to the pinned F.11 release image'; exit 1; }
+	@RMX3241_KL_TEST_IMAGE="$(KL_BOOT)" $(MAKE) -f $(LOCAL_DIR)/check.mk boot-test

@@ -24,3 +24,7 @@ jobs:
         run: |
           python3 device/realme/RMX3241/prepare.py --install
           make -f device/realme/RMX3241/check.mk boot-test
+      - name: Check KL 4.19.236 packaging separately from the Android 11 default
+        run: |
+          curl -fsSL --retry 2 https://github.com/Kaushal-snap/KL-Kernel-Realme-8-5G/releases/download/v1.0-img-rc1/KL-Kernel-RMX3241-F11-4.19.236-boot.img -o "$RUNNER_TEMP/kl.img"
+          make -f device/realme/RMX3241/check.mk kl419-test KL_BOOT="$RUNNER_TEMP/kl.img"
