@@ -6,7 +6,7 @@ import tempfile
 
 def run(root, api, expected):
     result = subprocess.run(
-        ['make', '-s', '-f', 'fixture.mk', f'PLATFORM_SDK_VERSION={api}'],
+        ['make', '--no-print-directory', '-s', '-f', 'fixture.mk', f'PLATFORM_SDK_VERSION={api}'],
         cwd=root, capture_output=True, text=True)
     if expected is None:
         if not result.returncode or 'incompatible' not in result.stderr:
